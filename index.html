@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Aisha Mini App</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        :root {
+            --bg-color: #f2f2f7;
+            --card-bg: #ffffff;
+            --accent-color: #34c759; /* iOS Green */
+            --text-color: #000000;
+            --secondary-text: #8e8e93;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* Header Area */
+        .profile-section {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .avatar {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: url('https://i.imgur.com/your-image-id.png') center/cover; /* Твоя аніме-аватарка */
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            margin-bottom: 10px;
+        }
+
+        .user-info h2 {
+            margin: 0;
+            font-size: 22px;
+            font-weight: 600;
+        }
+
+        .user-info p {
+            color: var(--secondary-text);
+            margin: 5px 0 0;
+        }
+
+        /* iOS Style Card */
+        .card {
+            background: var(--card-bg);
+            border-radius: 20px;
+            padding: 16px;
+            width: 100%;
+            max-width: 350px;
+            box-sizing: border-box;
+            margin-bottom: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+
+        .row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+        }
+
+        /* Toggle Switch iOS Style */
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 51px;
+            height: 31px;
+        }
+
+        .switch input { opacity: 0; width: 0; height: 0; }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #e9e9eb;
+            transition: .3s;
+            border-radius: 34px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 27px; width: 27px;
+            left: 2px; bottom: 2px;
+            background-color: white;
+            transition: .3s;
+            border-radius: 50%;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.15);
+        }
+
+        input:checked + .slider { background-color: var(--accent-color); }
+        input:checked + .slider:before { transform: translateX(20px); }
+
+        /* Slider/Range Input */
+        .range-container {
+            margin-top: 20px;
+        }
+
+        input[type=range] {
+            width: 100%;
+            -webkit-appearance: none;
+            height: 4px;
+            background: #d1d1d6;
+            border-radius: 2px;
+            outline: none;
+        }
+
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 26px; height: 26px;
+            background: white;
+            border-radius: 50%;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.2);
+            cursor: pointer;
+        }
+
+        .range-labels {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 10px;
+            font-size: 13px;
+            color: var(--text-color);
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="profile-section">
+        <div class="avatar"></div>
+        <div class="user-info">
+            <h2 id="userName">Максим</h2>
+            <p id="userHandle">@qupikon</p>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="row">
+            <span style="font-weight: 500;">Нагадування</span>
+            <label class="switch">
+                <input type="checkbox" id="remindersToggle" checked>
+                <span class="slider"></span>
+            </label>
+        </div>
+        
+        <div class="range-container">
+            <input type="range" id="intervalSlider" min="1" max="4" step="1" value="1">
+            <div class="range-labels">
+                <span>5</span>
+                <span>15</span>
+                <span>30</span>
+                <span>60</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="row">
+            <span style="font-weight: 500;">Голосові відповіді</span>
+            <label class="switch">
+                <input type="checkbox" id="voiceToggle" checked>
+                <span class="slider"></span>
+            </label>
+        </div>
+    </div>
+
+    <script>
+        const tg = window.Telegram.WebApp;
+        tg.expand(); // Розгортаємо на весь екран
+
+        // Вібрація при зміні (Haptic)
+        function triggerHaptic() {
+            tg.HapticFeedback.impactOccurred('medium');
+        }
+
+        // Обробники подій
+        document.querySelectorAll('input').forEach(item => {
+            item.addEventListener('change', () => {
+                triggerHaptic();
+                // Тут ми будемо відправляти дані боту
+                const data = {
+                    reminders: document.getElementById('remindersToggle').checked,
+                    voice: document.getElementById('voiceToggle').checked,
+                    interval: document.getElementById('intervalSlider').value
+                };
+                tg.sendData(JSON.stringify(data));
+            });
+        });
+
+        // Ініціалізація даних юзера з ТГ
+        if (tg.initDataUnsafe.user) {
+            document.getElementById('userName').innerText = tg.initDataUnsafe.user.first_name;
+            document.getElementById('userHandle').innerText = '@' + tg.initDataUnsafe.user.username;
+        }
+    </script>
+</body>
+</html>
